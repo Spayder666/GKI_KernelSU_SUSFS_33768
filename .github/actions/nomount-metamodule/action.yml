@@ -18,9 +18,10 @@ outputs:
 runs:
   using: composite
   steps:
-    - name: Install cross compilers
-      shell: bash
-      run: sudo apt-get update -qq && sudo apt-get install -y -qq gcc-aarch64-linux-gnu gcc-arm-linux-gnueabihf
+    - name: Set up Zig
+      uses: jetsung/setup-zig@v0.0.4
+      with:
+        version: 0.14.0
 
     - name: Build and package matching metamodule
       id: package
@@ -49,13 +50,8 @@ runs:
         mkdir -p "$source_dir/bin"
         (
           cd "$source_dir/userspace/src"
-          aarch64-linux-gnu-gcc -Os -static -nostdlib \
-            -ffreestanding -fno-unwind-tables -fno-ident -Wno-invalid-noreturn \
-            -Wl,--entry=_start nm.c -o ../../bin/nm-arm64
-          arm-linux-gnueabihf-gcc -Os -static -nostdlib -ffreestanding \
-            -fno-unwind-tables -fno-ident -Wno-invalid-noreturn \
-            -ffunction-sections -fdata-sections -Wl,--gc-sections \
-            -Wl,--entry=_start nm.c -o ../../bin/nm-arm
+          zig cc -target aarch64-linux-musl -Os -static nm.c -o ../../bin/nm-arm64
+          zig cc -target arm-linux-musleabihf -Os -static nm.c -o ../../bin/nm-arm
         )
 
         cp -a "$source_dir/module" "$module_dir"
